@@ -1,0 +1,88 @@
+# Add the rest_command block to the top level of configuration.yaml.
+# Replace the NAS address and ADMIN_KEY before use.
+rest_command:
+  tesla_location_share_start:
+    url: "http://192.168.x.x:13579/api/session"
+    method: post
+    headers:
+      X-Admin-Key: "replace-with-the-server-admin-key"
+    content_type: "application/json"
+    payload: "{}"
+
+  tesla_location_share_update:
+    url: "http://192.168.x.x:13579/api/location"
+    method: post
+    headers:
+      X-Admin-Key: "replace-with-the-server-admin-key"
+    content_type: "application/json"
+    payload: >
+      {
+        "latitude": {{ state_attr('device_tracker.tesla_location', 'latitude') | float }},
+        "longitude": {{ state_attr('device_tracker.tesla_location', 'longitude') | float }},
+        "eta_minutes": "{{ states('sensor.tesla_active_route_minutes_to_arrival') }}",
+        "state": "{{ states('sensor.tesla_state') }}",
+        "updated_at": "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      }
+
+  tesla_location_share_stop:
+    url: "http://192.168.x.x:13579/api/stop"
+    method: post
+    headers:
+      X-Admin-Key: "replace-with-the-server-admin-key"
+    content_type: "application/json"
+    payload: "{}"
+
+---
+alias: Tesla - send a location link when navigation enters work zone
+mode: single
+triggers:
+  - trigger: state
+    entity_id: device_tracker.tesla_active_route_location
+    attribute: in_zones
+conditions:
+  - condition: template
+    value_template: >
+      {{ 'zone.work' in (trigger.to_state.attributes.in_zones | default([])) }}
+actions:
+  - action: rest_command.tesla_location_share_start
+    response_variable: share
+  - condition: template
+    value_template: "{{ share.status == 200 and share.content.url is defined }}"
+  - action: rest_command.tesla_location_share_update
+  - action: notify.replace_with_your_wecom_notify_service
+    data:
+      title: "Tesla live location"
+      message: "Open the link to view the live vehicle location: {{ share.content.url }}"
+
+---
+alias: Tesla - update location sharing page
+mode: queued
+max: 3
+triggers:
+  - trigger: state
+    entity_id: device_tracker.tesla_location
+conditions:
+  - condition: template
+    value_template: >
+      {{ state_attr('device_tracker.tesla_location', 'latitude') is not none
+         and state_attr('device_tracker.tesla_location', 'longitude') is not none }}
+actions:
+  - action: rest_command.tesla_location_share_update
+
+---
+alias: Tesla - stop location sharing after arrival
+mode: single
+triggers:
+  - trigger: state
+    entity_id: device_tracker.tesla_location
+    attribute: in_zones
+conditions:
+  - condition: template
+    value_template: >
+      {{ 'zone.work' in (trigger.to_state.attributes.in_zones | default([])) }}
+actions:
+  - action: rest_command.tesla_location_share_stop
+  - action: notify.replace_with_your_wecom_notify_service
+    data:
+      title: "Tesla live location"
+      message: "Arrived. Location sharing has ended."

@@ -1,0 +1,3 @@
+# Suitable only for a trusted LAN. Do not expose port 1883 to the public internet.
+listener 1883
+allow_anonymous true

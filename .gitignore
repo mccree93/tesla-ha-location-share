@@ -1,0 +1,23 @@
+# Runtime configuration and secrets
+.env
+*.env
+config.env
+secrets.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local editor metadata
+.workbuddy/
+.vscode/
+.idea/
+
+# Docker runtime data
+postgres-data/
+mosquitto-data/
+grafana-data/
+
+# Logs and exports
+*.log
+*.zip

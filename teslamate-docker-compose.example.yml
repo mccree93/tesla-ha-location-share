@@ -1,0 +1,58 @@
+services:
+  teslamate:
+    image: teslamate/teslamate:latest
+    restart: always
+    environment:
+      ENCRYPTION_KEY: "replace-with-a-long-random-secret"
+      DATABASE_USER: "teslamate"
+      DATABASE_PASS: "replace-with-a-strong-database-password"
+      DATABASE_NAME: "teslamate"
+      DATABASE_HOST: "database"
+      MQTT_HOST: "mosquitto"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./import:/opt/app/import
+    cap_drop:
+      - all
+    depends_on:
+      - database
+      - mosquitto
+
+  database:
+    image: postgres:17-trixie
+    restart: always
+    environment:
+      POSTGRES_USER: "teslamate"
+      POSTGRES_PASSWORD: "replace-with-a-strong-database-password"
+      POSTGRES_DB: "teslamate"
+    volumes:
+      - teslamate-db:/var/lib/postgresql/data
+
+  grafana:
+    image: teslamate/grafana:latest
+    restart: always
+    environment:
+      DATABASE_USER: "teslamate"
+      DATABASE_PASS: "replace-with-a-strong-database-password"
+      DATABASE_NAME: "teslamate"
+      DATABASE_HOST: "database"
+    ports:
+      - "3001:3000"
+    volumes:
+      - teslamate-grafana-data:/var/lib/grafana
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: always
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto:/mosquitto/config
+      - mosquitto-data:/mosquitto/data
+
+volumes:
+  teslamate-db:
+  teslamate-grafana-data:
+  mosquitto-data:

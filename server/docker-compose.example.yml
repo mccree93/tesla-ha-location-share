@@ -1,0 +1,17 @@
+services:
+  tesla-location-share:
+    image: python:3.13-alpine
+    container_name: tesla-location-share
+    restart: unless-stopped
+    working_dir: /app
+    command: ["python", "location-share-server.py"]
+    environment:
+      PORT: "8080"
+      ADMIN_KEY: "replace-with-at-least-32-random-characters"
+      TMAP_KEY: "replace-with-your-Tencent-Map-JavaScript-key"
+      PUBLIC_BASE_URL: "http://example-ddns.example:13579"
+      SESSION_TTL_SECONDS: "7200"
+    ports:
+      - "13579:8080"
+    volumes:
+      - ./location-share-server.py:/app/location-share-server.py:ro
